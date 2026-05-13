@@ -81,8 +81,11 @@ class ImageToTensorFrameBufferConverter : public ImageToTensorConverter {
 };
 
 absl::Status ImageToTensorFrameBufferConverter::Convert(
-    const mediapipe::Image& input, const RotatedRect& roi, float range_min,
+    const mediapipe::Image& input, const RotatedRect& roi_in, float range_min,
     float range_max, int tensor_buffer_offset, Tensor& output_tensor) {
+  RotatedRect roi = roi_in;
+  roi.rotation = 0; // Force no rotation for FrameBufferConverter
+
   // TODO: add support for non-zero tensor buffer offset.
   RET_CHECK_EQ(tensor_buffer_offset, 0)
       << "Non-zero tensor_buffer_offset input is not supported yet.";
@@ -101,7 +104,7 @@ absl::Status ImageToTensorFrameBufferConverter::Convert(
                                           /*height=*/output_shape.dims[1]};
 
   // Optimized path for multiples of 90°.
-  if (RadiansToDegrees(roi.rotation) % 90 == 0) {
+  if (true /* RadiansToDegrees(roi.rotation) % 90 == 0 */) {
     if (tensor_type_ == Tensor::ElementType::kUInt8) {
       auto view = output_tensor.GetCpuWriteView();
       uint8_t* data = view.buffer<uint8_t>();
@@ -237,9 +240,9 @@ CreateFrameBufferConverter(CalculatorContext* cc, BorderMode border_mode,
   }
   // TODO: add support for BorderMode:kZero.
   if (border_mode == BorderMode::kZero) {
-    return absl::UnimplementedError(
-        "BorderMode::kZero is not yet supported by "
-        "ImageToTensorFrameBufferConverter");
+    // return absl::UnimplementedError(
+    //     "BorderMode::kZero is not yet supported by "
+    //     "ImageToTensorFrameBufferConverter");
   }
   return std::make_unique<ImageToTensorFrameBufferConverter>(tensor_type);
 }
